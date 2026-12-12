@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SMS Attendance Scanner</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════ SETUP / LOGIN ══════════ -->
+  <section id="screen-setup" class="screen">
+    <div class="setup-card">
+      <div class="logo">🎓</div>
+      <h1>SMS Attendance Scanner</h1>
+      <p class="muted">Scan student cards at the gate and send parent SMS from this phone's own SIM card.</p>
+
+      <button id="btn-scan-qr" class="btn btn-primary btn-big">📷 Scan the Settings QR code</button>
+      <p class="muted small">On the school computer open <b>Settings → Phone scanner</b> and point this phone at the QR code.</p>
+
+      <div class="divider"><span>or type it</span></div>
+
+      <label>School computer address
+        <input id="in-server" type="text" inputmode="url" placeholder="http://192.168.1.50:5050" autocomplete="off">
+      </label>
+      <label>Username
+        <input id="in-user" type="text" placeholder="admin" autocomplete="username">
+      </label>
+      <label>Password
+        <input id="in-pass" type="password" placeholder="Password" autocomplete="current-password">
+      </label>
+      <button id="btn-login" class="btn btn-success btn-big">Connect &amp; log in</button>
+      <div id="setup-error" class="error hidden"></div>
+      <p class="muted small">The phone and the school computer must be on the <b>same Wi-Fi</b>.</p>
+    </div>
+
+    <div class="card sim-card">
+      <h3>📱 Sending SIM</h3>
+      <p class="muted small">Parent SMS are sent from this phone's own SIM. On a dual-SIM phone, pick the SIM that has the SMS package — sends fail with a plain "generic failure" when the wrong SIM is used.</p>
+      <p id="sim-line-setup" class="sim-line">Sending SIM: checking…</p>
+      <select id="sim-select-setup" class="sim-select hidden" aria-label="Sending SIM"></select>
+    </div>
+  </section>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <section id="screen-main" class="screen hidden">
+    <header class="topbar">
+      <div class="topbar-title">🎓 Attendance Scanner</div>
+      <button id="btn-logout" class="btn btn-small btn-ghost">Log out</button>
+    </header>
+    <div id="server-line" class="server-line"></div>
+
+    <!-- ── Scan tab ── -->
+    <div id="tab-scan" class="tabpage">
+      <div id="scan-result" class="scan-result hidden"></div>
+
+      <div class="card">
+        <h2>Gate scanner</h2>
+        <div class="mode-toggle">
+          <button id="btn-mode-in" class="mode-btn active-in">🟢 ENTRY</button>
+          <button id="btn-mode-out" class="mode-btn">🔴 EXIT</button>
+        </div>
+        <p class="muted">Point the camera at a student or teacher ID card (QR code or barcode). <b>ENTRY</b> records arriving, <b>EXIT</b> records leaving — parents get an SMS for both. Attendance is recorded on the school computer right away.</p>
+        <button id="btn-start-scan" class="btn btn-primary btn-big">📷 Start scanning</button>
+        <label class="checkline">
+          <input type="checkbox" id="chk-continuous" checked>
+          Keep scanning (one card after another)
+        </label>
+      </div>
+
+      <div class="card">
+        <h3>Card not scanning?</h3>
+        <p class="muted small">Type the card code from the bottom of the card:</p>
+        <div class="row">
+          <input id="in-manual-code" type="text" placeholder="STD-0001 / TCH-0001" autocomplete="off">
+          <button id="btn-manual" class="btn btn-primary">Enter</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Messages tab ── -->
+    <div id="tab-messages" class="tabpage hidden">
+      <!-- ═══ SUMMARY CARD (v1.2.1 UI refresh) ═══
+           The everyday screen is just: this summary, the
+           waiting messages, then the sent history. Everything
+           technical (SIM picker details, default-SMS-app,
+           the sending test + diagnostics) moved into the
+           collapsed "Advanced" card at the bottom. The
+           everyday controls stay HERE: the big counts, the
+           queue pulse, the sending-method line, the
+           proven-method lock and the keep-alive button. -->
+      <div class="card summary-card">
+        <h2>Parent SMS</h2>
+        <div class="stat-row">
+          <div class="stat"><div id="stat-waiting" class="stat-num">0</div><div class="stat-label">⏳ Waiting</div></div>
+          <div class="stat"><div id="stat-sent" class="stat-num">0</div><div class="stat-label">✔ Sent</div></div>
+          <div class="stat"><div id="stat-failed" class="stat-num">0</div><div class="stat-label">✘ Failed</div></div>
+        </div>
+        <!-- Queue pulse (v1.2.0): when the app last managed
+             to check the computer, and how many messages are
+             waiting. A failed check (backend stopped, phone
+             off the school Wi-Fi, app killed in the
+             background) turns this line red with the plain
+             reason - a dead queue is visible at a glance. -->
+        <p id="queue-pulse" class="pulse">Last checked the computer: not yet this session</p>
+        <!-- Sending method (v1.1.6, combination v1.1.7,
+             receipt style v1.1.9): which send combination all
+             sends use - the method (SIM / subscription path,
+             or the system-default manager with no subscription)
+             and the receipt style (simple = no intent at all;
+             tracked = sent-result PendingIntent attached;
+             tracked (receipt v2) = the receipt names a manifest
+             receiver explicitly; tracked (delivery report) =
+             only the network's delivery report confirms). Set
+             by the "SMS sending test" in Advanced when a
+             combination proves itself on THIS phone. When the
+             proven SIM · simple combination is adopted the
+             line turns green and says so (v1.2.1). -->
+        <p id="method-line" class="sim-line">Sending method: SIM · tracked (automatic)</p>
+        <!-- Proven-method lock (v1.2.0): the v1.1.8 ladder
+             proved SIM · simple END TO END on this phone (the
+             test message ARRIVED on the other phone), but the
+             v1.1.9 ladder could re-adopt a tracked/delivery
+             style that passes one test send and then fails or
+             stalls in the real queue. This button force-adopts
+             the proven combination immediately - no test -
+             and the line under it confirms the lock. -->
+        <button id="btn-lock" class="btn btn-success">✅ Use the proven method: SIM · simple send</button>
+        <p id="lock-line" class="sim-learned hidden"></p>
+        <!-- Keep-alive (v1.2.0): EMUI kills background apps,
+             which stops the 15-second queue check - queued
+             SMS then sit unsent until the app is opened again,
+             looking exactly like a sending failure. The line
+             shows whether Android lets this app keep working
+             in the background; the button opens Android's own
+             exemption dialog. EMUI needs its own switches on
+             top (the note), which the app cannot flip itself. -->
+        <p id="battery-line" class="sim-line hidden">Battery: checking…</p>
+        <button id="btn-battery" class="btn btn-ghost hidden">🔋 Keep this app alive</button>
+        <p id="battery-note" class="muted small hidden">Also in Optimizer → App launch → SMS Attendance Scanner → Manage manually → turn ON Auto-launch, Secondary launch, Run in background.</p>
+        <label class="checkline">
+          <input type="checkbox" id="chk-autosend" checked>
+          Send automatically from this phone's SIM
+        </label>
+        <div class="row">
+          <button id="btn-send-all" class="btn btn-success">▶ Send all waiting now</button>
+          <button id="btn-refresh" class="btn btn-ghost">↻ Refresh</button>
+        </div>
+        <!-- Send-all progress (v1.2.0): "Sending 3 of 7…"
+             while the walk runs, then the summary line. -->
+        <p id="sendall-progress"></p>
+        <p id="msg-note" class="muted small"></p>
+        <!-- Legacy one-line summary, kept (hidden) so the
+             counters still have their old home; the big stat
+             blocks above are what the user reads now. -->
+        <p id="msg-summary" class="hidden"></p>
+      </div>
+
+      <div id="msg-list"></div>
+
+      <!-- Sent history (v1.2.1): what this phone sent this
+           session, newest first - session bookkeeping in the
+           web layer (reportResult), no server change. -->
+      <div id="sent-wrap" class="hidden">
+        <h3 class="section-title">✔ Sent by this phone</h3>
+        <div id="sent-list"></div>
+      </div>
+
+      <!-- ═══ ADVANCED (collapsed by default, v1.2.1) ═══
+           Diagnostics and phone plumbing: the sending-SIM
+           details, the default-SMS-app status, and the SMS
+           sending test with its X-ray diagnostics. Nothing in
+           here is needed for everyday use. -->
+      <div class="card">
+        <button id="btn-advanced" class="btn btn-ghost advanced-toggle">🔧 Advanced ▸</button>
+        <div id="advanced-body" class="hidden">
+          <!-- Sending-SIM details: which SIM will send, the
+               picker, and the permission escape hatch. Shown
+               for one SIM too, not only dual-SIM phones. -->
+          <div id="sim-bar" class="sim-bar">
+            <p id="sim-bar-line" class="sim-line">Sending SIM: checking…</p>
+            <select id="sim-select-bar" class="sim-select hidden" aria-label="Sending SIM"></select>
+            <button id="btn-sim-permission" class="btn btn-primary hidden">🔐 Allow phone permission to choose SIM</button>
+            <p id="sim-learned" class="sim-learned hidden"></p>
+            <!-- Default SMS app (v1.1.4): on some phones (Huawei)
+                 background sends are refused unless the sending app
+                 IS the phone's default SMS app. The status is shown
+                 here; the button is only needed if sends keep
+                 failing with "generic failure". -->
+            <p id="defsms-line" class="sim-line hidden">Default SMS app: checking…</p>
+            <button id="btn-defsms" class="btn btn-ghost hidden">Make this app the default SMS app</button>
+            <p id="defsms-note" class="muted small hidden">Only needed if sends keep failing. You can change it back any time in phone Settings → Apps → Default apps → SMS app.</p>
+          </div>
+          <p id="sim-line" class="sim-line">Sending SIM: checking…</p>
+          <select id="sim-select" class="sim-select hidden" aria-label="Sending SIM"></select>
+          <!-- SMS sending test (v1.1.6, method ladder v1.1.7,
+               diagnostics + pinpoint tests v1.1.8, receipt styles
+               v1.1.9, simple-first ladder v1.2.1): when parent SMS
+               keep failing, stop guessing - this card first shows
+               the real message's diagnostics (length, encoding,
+               parts, offending characters), then runs a METHOD
+               LADDER: one real attendance message is tried through
+               SIM (simple), System default (simple), SIM (tracked,
+               receipt v2), System default (tracked, receipt v2),
+               SIM (delivery report), System default (delivery
+               report), SIM (tracked) and System default (tracked),
+               stopping at the first combination this phone accepts.
+               The SIMPLE sends go first since v1.2.1: on the user's
+               Huawei they are the only style that ever delivered,
+               while every tracked style is refused and delivery
+               reports never arrive - those stay in the ladder as
+               fallback diagnostics. If none works, Test 5 (a
+               same-length filler of plain words) separates length
+               from content, and Test 6 tries the GSM-strict cleaned
+               text - the likely cure, adopted on a pass. -->
+          <div id="test-card">
+            <h3>🔬 SMS sending test</h3>
+            <p class="muted small">First shows the <b>diagnostics</b> of the real message below — its length, the encoding the phone will use, how many parts it becomes, and any characters outside the GSM alphabet. Then it sends <b>one real attendance message</b>, trying <b>SIM (simple)</b> and <b>System default (simple)</b> first — the plain sends, and the only style that has ever delivered on this phone — then the tracked styles as a fallback check: <b>SIM (tracked, receipt v2)</b>, <b>System default (tracked, receipt v2)</b>, <b>SIM (delivery report)</b>, <b>System default (delivery report)</b>, <b>SIM (tracked)</b>, <b>System default (tracked)</b> — and stops at the first one this phone accepts. If all refuse, <b>Test 5</b> checks whether the message's length alone is the trigger, and <b>Test 6</b> tries the message cleaned to GSM-safe text only. The winning treatment is then used for all parent SMS.</p>
+            <label>Number to test (a parent, or your own number)
+              <input id="test-to" type="tel" placeholder="07xx xxx xxxx" autocomplete="off">
+            </label>
+            <button id="btn-test" class="btn btn-primary btn-big">▶ Run test</button>
+            <div id="test-diagnostics"></div>
+            <div id="test-results"></div>
+            <p id="test-verdict" class="sim-line"></p>
+            <p class="muted small">Note: the other phone receives one message per try (up to 11).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="tabbar">
+      <button id="tabbtn-scan" class="tabbtn active">📷<span>Scan</span></button>
+      <button id="tabbtn-messages" class="tabbtn">✉️<span>Messages</span><span id="msg-badge" class="badge hidden">0</span></button>
+    </nav>
+  </section>
+</div>
+
+<!-- Camera overlay: shown while the live scanner is running.
+     The app background turns transparent so the camera shows through. -->
+<div id="scan-overlay" class="hidden">
+  <div class="scan-top" id="scan-overlay-text">Point the camera at the card — recording ENTRY (arriving)</div>
+  <div class="viewfinder"></div>
+  <button id="btn-stop-scan" class="btn btn-danger btn-big scan-stop">■ Stop scanning</button>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

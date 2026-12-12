@@ -1,0 +1,48 @@
+# ─── Dependencies ───────────────────────────────
+node_modules/
+
+# ─── Build output ───────────────────────────────
+dist/
+build/
+release/
+out/
+
+# ─── Environment & secrets — NEVER upload ───────
+.env
+.env.*
+!.env.example
+
+# ─── License secrets — NEVER upload ─────────────
+# (whoever has these private keys can create licenses for your apps)
+license-creator/keys/
+**/keys/
+*.pem
+*.key
+license.json
+sync-config.json
+
+# ─── Local data & databases (user data, not code)
+data/
+uploads/
+backups/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ─── Logs, OS & editor files ────────────────────
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ─── Archives ───────────────────────────────────
+*.zip
+
+*.apk
+*.aab
+*.exe
+*.msi

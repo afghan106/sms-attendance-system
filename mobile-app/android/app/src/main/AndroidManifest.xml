@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Default-SMS-app eligibility (v1.1.4): Android only
+                 lets an app hold the SMS role when it can answer
+                 SENDTO for sms/mms schemes. Huawei EMUI may refuse
+                 background sends from apps that are NOT the default
+                 SMS app (RESULT_ERROR_GENERIC_FAILURE), so the app
+                 can ask for the role - see SmsSenderPlugin
+                 .requestDefaultSms. Opening an sms: link here just
+                 opens the scanner app; nothing is sent silently. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- Default-SMS-app eligibility: SMS_DELIVER receiver.
+             A harmless stub - it never reads or stores incoming
+             SMS, it only exists so Android allows the SMS role. -->
+        <receiver
+            android:name=".SmsDeliverReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_DELIVER" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Receipt receiver (v1.1.9): the 'tracked2' and
+             'delivery' receipt styles of SmsSenderPlugin build
+             their result PendingIntents with an EXPLICIT
+             component naming this receiver (and FLAG_IMMUTABLE),
+             instead of the original style's implicit action +
+             dynamically registered receiver. It only forwards
+             the result code of a send/delivery broadcast to the
+             plugin - it never reads message content.
+             exported=false: a PendingIntent is delivered with
+             its creator's identity, so the telephony stack can
+             reach it, but no other app can forge a result. -->
+        <receiver
+            android:name=".SmsSentReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.smsattendance.scanner.SMS_SENT2" />
+                <action android:name="com.smsattendance.scanner.SMS_DELIVERED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Default-SMS-app eligibility: MMS WAP-push receiver.
+             Same story: a harmless no-op stub. -->
+        <receiver
+            android:name=".MmsWapPushReceiver"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_WAP_PUSH">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER" />
+                <data android:mimeType="application/vnd.wap.mms-message" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Default-SMS-app eligibility: respond-via-message
+             service. A no-op stub - this app never auto-replies
+             to a declined call; the service just stops itself. -->
+        <service
+            android:name=".HeadlessSmsSendService"
+            android:exported="true"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </service>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Scan student cards with the camera -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Send parent SMS from this phone's own SIM card -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Default-SMS-app eligibility ONLY (v1.1.4): the SMS role
+         requires these to be declared so the DELIVER stubs above
+         can run IF the user makes this app the default SMS app.
+         The app never reads incoming messages - the receivers
+         are no-op stubs. -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_MMS" />
+    <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
+    <!-- List the active SIMs so the user can pick which SIM sends
+         (dual-SIM phones: the SMS package may be on the other SIM) -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Battery-optimization exemption dialog (v1.2.0): the
+         app may ask Android to keep it alive in the background
+         (SmsSenderPlugin.requestBatteryExemption) so the
+         15-second queue poll is not killed by the optimizer.
+         EMUI still needs its own Optimizer "App launch"
+         switches - the app shows those steps in the UI. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Short vibration when a card is scanned -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+</manifest>

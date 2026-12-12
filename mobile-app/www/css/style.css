@@ -1,0 +1,252 @@
+:root {
+  --teal: #0f766e;
+  --teal-dark: #115e59;
+  --green: #15803d;
+  --red: #b91c1c;
+  --orange: #b45309;
+  --ink: #134e4a;
+  --muted: #64748b;
+  --bg: #f0fdfa;
+  --card: #ffffff;
+  --border: #ccfbf1;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+/* While the camera scanner runs, the page must be transparent
+   so the camera preview behind the web view shows through. */
+body.scanning, body.scanning #app { background: transparent !important; }
+body.scanning #screen-main { visibility: hidden; }
+body.scanning #scan-overlay { visibility: visible; }
+
+.hidden { display: none !important; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.screen { padding: 16px 16px 96px; max-width: 560px; margin: 0 auto; }
+
+/* ---------- setup ---------- */
+.setup-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 24px 20px; margin-top: 24px; box-shadow: 0 4px 24px rgba(15,118,110,.08);
+}
+.logo { font-size: 52px; text-align: center; }
+.setup-card h1 { text-align: center; font-size: 1.45rem; margin: 8px 0 4px; }
+.setup-card p { text-align: center; }
+.setup-card label { display: block; font-weight: 600; font-size: .9rem; margin: 12px 0 4px; text-align: left; }
+.divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: .8rem; margin: 18px 0 4px; }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+
+input[type="text"], input[type="password"] {
+  width: 100%; padding: 12px; font-size: 1rem; border: 1.5px solid #99f6e4;
+  border-radius: 10px; background: #fff; color: var(--ink); margin-top: 4px;
+}
+input:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+
+.btn {
+  border: none; border-radius: 10px; padding: 11px 18px; font-size: 1rem;
+  font-weight: 600; cursor: pointer; background: #e2e8f0; color: var(--ink);
+}
+.btn:active { transform: scale(.98); }
+.btn-big { width: 100%; padding: 15px; font-size: 1.1rem; margin-top: 14px; }
+.btn-primary { background: var(--teal); color: #fff; }
+.btn-success { background: var(--green); color: #fff; }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-ghost { background: transparent; border: 1.5px solid #99f6e4; color: var(--teal-dark); }
+.btn-small { padding: 7px 12px; font-size: .85rem; }
+.error {
+  background: #fef2f2; color: var(--red); border: 1px solid #fecaca;
+  border-radius: 10px; padding: 10px 12px; margin-top: 14px; font-size: .92rem;
+}
+
+/* ---------- main ---------- */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 8px; }
+.topbar-title { font-size: 1.15rem; font-weight: 700; }
+.server-line { font-size: .8rem; color: var(--muted); margin-bottom: 10px; word-break: break-all; }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 10px rgba(15,118,110,.05);
+}
+.card h2 { margin: 0 0 6px; font-size: 1.15rem; }
+.card h3 { margin: 0 0 6px; font-size: 1rem; }
+.checkline { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: .95rem; font-weight: 500; }
+.checkline input { width: 22px; height: 22px; accent-color: var(--teal); }
+.row { display: flex; gap: 10px; }
+.row input { flex: 1; }
+.row .btn { white-space: nowrap; }
+
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  display: flex; background: #fff; border-top: 1.5px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.tabbtn {
+  flex: 1; background: none; border: none; font-size: 1.5rem; padding: 8px 0 10px;
+  color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px;
+  position: relative; cursor: pointer;
+}
+.tabbtn span { font-size: .75rem; font-weight: 600; }
+.tabbtn.active { color: var(--teal); }
+.badge {
+  position: absolute; top: 4px; right: calc(50% - 26px); background: var(--red); color: #fff;
+  font-size: .68rem !important; min-width: 19px; height: 19px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; padding: 0 5px;
+}
+
+/* ---------- ENTRY / EXIT mode toggle ---------- */
+.mode-toggle { display: flex; gap: 10px; margin-bottom: 12px; }
+.mode-btn {
+  flex: 1; padding: 15px 8px; font-size: 1.2rem; font-weight: 800;
+  border-radius: 12px; border: 3px solid transparent; cursor: pointer;
+  background: #e8eefb; color: #68798f; letter-spacing: .03em;
+}
+.mode-btn.active-in { background: var(--green); color: #fff; border-color: #14532d; }
+.mode-btn.active-out { background: var(--red); color: #fff; border-color: #7f1d1d; }
+
+/* ---------- scan result ---------- */
+.scan-result { border-radius: 14px; padding: 18px 16px; margin-bottom: 14px; text-align: center; color: #fff; }
+.scan-result .who { font-size: 1.5rem; font-weight: 800; margin-bottom: 2px; }
+.scan-result .what { font-size: 1.1rem; font-weight: 700; letter-spacing: .04em; }
+.scan-result .detail { opacity: .92; margin-top: 4px; font-size: .95rem; }
+.scan-result.ok { background: var(--green); }
+.scan-result.late { background: var(--orange); }
+.scan-result.info { background: #2563eb; }
+.scan-result.bad { background: var(--red); }
+
+/* ---------- camera overlay ---------- */
+#scan-overlay { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.scan-top {
+  position: absolute; top: 0; left: 0; right: 0; padding: 18px 16px;
+  background: rgba(0,0,0,.55); color: #fff; text-align: center; font-weight: 600; font-size: 1.05rem;
+}
+.viewfinder {
+  position: absolute; left: 50%; top: 46%; width: 74vw; max-width: 340px; aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 3px solid rgba(255,255,255,.9); border-radius: 18px;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,.35);
+}
+.scan-stop { position: absolute; left: 16px; right: 16px; bottom: calc(24px + env(safe-area-inset-bottom)); width: auto; pointer-events: auto; }
+
+/* ---------- messages ---------- */
+.msg-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px; margin-bottom: 12px;
+}
+.msg-card .to { font-weight: 700; }
+.msg-card .student { color: var(--teal-dark); font-weight: 600; }
+.msg-card .text { margin: 6px 0 10px; font-size: .95rem; }
+.msg-card .reason { color: var(--red); font-size: .88rem; font-weight: 600; margin: 0 0 10px; }
+.msg-card .waiting { color: var(--muted); font-size: .88rem; margin: 0 0 10px; }
+.msg-card .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.msg-card .actions .btn { padding: 9px 13px; font-size: .9rem; }
+.btn-wa { background: #25d366; color: #fff; }
+.wa-note { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+.empty-note { text-align: center; color: var(--muted); padding: 22px 0; }
+
+/* ---------- sending SIM ---------- */
+.sim-card { margin-top: 14px; }
+.sim-line { font-weight: 700; font-size: .92rem; color: var(--teal-dark); margin: 10px 0 4px; }
+.sim-select {
+  width: 100%; padding: 11px; font-size: 1rem; border: 1.5px solid #99f6e4;
+  border-radius: 10px; background: #fff; color: var(--ink); margin: 6px 0 4px;
+}
+.sim-select:focus { outline: 2px solid var(--teal); border-color: var(--teal); }
+
+/* ---------- pinned sending-SIM bar (Messages screen) ---------- */
+/* Sticks to the top of the Messages tab while the message list
+   scrolls under it: the sending SIM is always on screen. */
+.sim-bar {
+  position: sticky; top: 8px; z-index: 15;
+  background: var(--card); border: 1.5px solid var(--teal); border-radius: 14px;
+  padding: 10px 14px 12px; margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(15,118,110,.14);
+}
+.sim-bar .sim-line { margin: 2px 0 4px; font-size: 1rem; }
+.sim-bar .btn { width: 100%; margin-top: 6px; }
+.sim-learned {
+  background: #dcfce7; color: #14532d; border: 1px solid #86efac;
+  border-radius: 10px; padding: 9px 11px; margin: 8px 0 2px;
+  font-size: .9rem; font-weight: 600;
+}
+
+/* ---------- SMS sending test (v1.1.6) ---------- */
+#test-results { margin-top: 10px; }
+.test-line { padding: 7px 10px; font-size: .92rem; font-weight: 600; border-radius: 10px; margin-bottom: 6px; }
+.test-line.ok { background: #dcfce7; color: #14532d; }
+.test-line.bad { background: #fee2e2; color: var(--red); }
+.test-line.running { background: #fef9c3; color: #713f12; }
+.test-line.note { background: #fef9c3; color: #713f12; }
+
+/* ---------- test diagnostics (v1.1.8) ---------- */
+#test-diagnostics { margin-top: 10px; }
+.diag {
+  background: #f0fdfa; border: 1px solid var(--teal); border-radius: 10px;
+  padding: 9px 11px; font-size: .88rem; margin-bottom: 6px;
+  word-break: break-word; white-space: pre-wrap;
+}
+.diag div { margin-bottom: 2px; }
+.diag div:last-child { margin-bottom: 0; }
+
+/* ---------- queue pulse + send-all progress (v1.2.0) ---------- */
+.pulse { font-size: .88rem; margin: 2px 0 8px; color: var(--muted); }
+.pulse.ok { color: var(--teal-dark); font-weight: 600; }
+.pulse.bad { color: var(--red); font-weight: 700; }
+#sendall-progress { font-weight: 700; font-size: .92rem; color: var(--teal-dark); margin: 8px 0 2px; }
+#sendall-progress:empty { display: none; }
+
+/* ---------- Messages UI refresh (v1.2.1) ---------- */
+/* Summary card: big counts the gate keeper reads at a glance. */
+.stat-row { display: flex; gap: 10px; margin: 8px 0 6px; }
+.stat {
+  flex: 1 1 0; min-width: 0; text-align: center;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 4px 8px;
+}
+.stat-num { font-size: 1.8rem; font-weight: 800; line-height: 1.1; color: var(--ink); }
+.stat-label { font-size: .78rem; font-weight: 600; color: var(--muted); margin-top: 2px; }
+.summary-card #btn-lock, .summary-card #btn-battery { width: 100%; margin-top: 6px; }
+/* The sending-method line turns green when the proven
+   SIM · simple combination is the adopted one. */
+.sim-line.proven { color: var(--green); }
+
+/* Message cards: name + kind chip, number/time, bubble,
+   status chip. */
+.msg-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.student-name { font-weight: 800; font-size: 1.02rem; color: var(--ink); word-break: break-word; }
+.kind-chip {
+  font-size: .72rem; font-weight: 700; color: #fff;
+  padding: 2px 9px; border-radius: 999px; white-space: nowrap;
+}
+.kind-entry { background: var(--green); }
+.kind-exit { background: var(--red); }
+.kind-absent { background: #475569; }
+.kind-late { background: var(--orange); }
+.kind-other { background: var(--teal); }
+.msg-sub { color: var(--muted); font-size: .85rem; margin-top: 3px; word-break: break-all; }
+.msg-bubble {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+  padding: 9px 11px; margin: 9px 0 10px; font-size: .95rem; word-break: break-word;
+}
+.status-chip {
+  display: inline-block; font-size: .8rem; font-weight: 700;
+  padding: 3px 11px; border-radius: 999px; margin-bottom: 9px;
+}
+.status-waiting { background: #e2e8f0; color: #475569; }
+.status-sending { background: #fef3c7; color: #92400e; }
+.status-sent { background: #dcfce7; color: #14532d; }
+.status-failed { background: #fee2e2; color: var(--red); }
+.section-title { margin: 2px 2px 10px; font-size: 1rem; }
+
+/* Advanced (collapsed) section: the SIM bar loses its sticky
+   pinning in there - it is a settings block now, not a bar. */
+.advanced-toggle { width: 100%; text-align: left; }
+#advanced-body { margin-top: 12px; }
+#advanced-body .sim-bar {
+  position: static; box-shadow: none;
+  border-color: var(--border); margin-bottom: 10px;
+}
+#test-card { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
